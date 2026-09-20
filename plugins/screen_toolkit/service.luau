@@ -158,15 +158,19 @@ local function slurpGeometry(callback)
     return
   end
   slurping = true
-  -- slurp blocks for as long as the user is dragging the selection. Give it a
-  -- generous timeout; the default runAsync one cancels a slow/long drag.
-  noctalia.runAsync("sleep 0.3 && slurp -f '%x,%y %wx%h'", function(res)
+  -- slurp is intentionally interactive and can remain open while the user
+  -- moves the pointer. runAsync has a bounded foreground budget and its extra
+  -- arguments are not a timeout API; use the long-lived stream API instead.
+  local started = noctalia.runStream("sleep 0.3 && slurp -f '%x,%y %wx%h'", function(line)
+    if not slurping then return end
     slurping = false
-    if res.exitCode ~= 0 then return end -- cancelled
-    local geom = trim(res.stdout or "")
-    if geom == "" then return end
-    callback(geom)
-  end, 600000)
+    local geom = trim(line or "")
+    if geom ~= "" then callback(geom) end
+  end)
+  if not started then
+    slurping = false
+    noctalia.notifyError(noctalia.tr("messages.capture_failed"))
+  end
 end
 
 local function grimRegion(geom, dest, cb)
@@ -503,10 +507,15 @@ end
 local function openAnnotator(file)
   publish("activeTool", "annotate")
   publish("annotateResult", { capturePath = file })
+  local destDir = screenshotDir()
+  if not noctalia.mkdirAll(destDir) then
+    noctalia.notifyError(noctalia.tr("messages.capture_failed"))
+    return
+  end
   if noctalia.commandExists("swappy") then
-    noctalia.runAsync(`swappy -f {shellQuote(file)}`)
+    local out = `{destDir}/{buildFilename("annotate", ".png")}`
+    noctalia.runAsync(`swappy -f {shellQuote(file)} -o {shellQuote(out)}`)
   elseif noctalia.commandExists("satty") then
-    local destDir = screenshotDir()
     local out = `{destDir}/{buildFilename("annotate", ".png")}`
     noctalia.runAsync(`satty --filename {shellQuote(file)} --output-filename {shellQuote(out)}`)
   elseif noctalia.commandExists("gimp") then
