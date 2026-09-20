@@ -227,6 +227,7 @@ recursive = false
 
 [lockscreen]
 enabled = true
+lock_before_suspend = true
 blurred_desktop = false
 blur_intensity = 0.5
 tint_intensity = 0.3
@@ -321,9 +322,9 @@ reserve_space = true
 layer = "top"
 thickness = 33
 background_opacity = 0.88
-# Keep attached panels visually continuous with the bar on fractional-scale outputs.
+shadow = false
 contact_shadow = false
-panel_overlap = 1
+panel_overlap = 0
 margin_ends = 215
 padding = 15
 radius = 80
@@ -331,7 +332,7 @@ widget_spacing = 10
 start = ["control-center", "workspaces", "sysmon"]
 center = ["cat", "clock"]
 # Battery is inserted by the host-specific Home Manager adapter on latitude.
-end = ["media", "recorder", "bar", "notifications", "session"]
+end = ["media", "recorder", "network", "bar", "notifications", "session"]
 
 [widget.bar]
 type = "noctalia/timer:bar"
@@ -342,6 +343,10 @@ type = "alexander/screen-toolkit:widget"
 
 [widget.recorder]
 type = "noctalia/screen_recorder:recorder"
+
+[widget.network]
+show_label = false
+vpn_status = "both"
 
 [widget.cat]
 type = "dotnetrob/cat:cat"
@@ -390,4 +395,4 @@ label_source = "id"
 [hooks]
 # Noctalia owns the palette and updates both compositor and application
 # adapters from the same generated JSON palette.
-colors_changed = "test -x ~/.local/bin/sync-noctalia-niri-colors && ~/.local/bin/sync-noctalia-niri-colors; ~/.local/bin/sync-livara-themes dark"
+colors_changed = "~/.local/bin/sync-livara-themes dark"

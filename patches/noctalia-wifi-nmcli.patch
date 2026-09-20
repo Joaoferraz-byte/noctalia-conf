@@ -1,0 +1,66 @@
+diff --git a/src/dbus/network/network_manager_service.cpp b/src/dbus/network/network_manager_service.cpp
+index 3575d6d..07ed5b2 100644
+--- a/src/dbus/network/network_manager_service.cpp
++++ b/src/dbus/network/network_manager_service.cpp
+@@ -1,6 +1,8 @@
+ #include "dbus/network/network_manager_service.h"
+
+ #include "core/log.h"
++#include "core/deferred_call.h"
++#include "core/process/process.h"
+ #include "dbus/network/network_manager_security.h"
+ #include "dbus/system_bus.h"
+ #include "system/rfkill_helper.h"
+@@ -12,6 +14,7 @@
+ #include <sdbus-c++/IProxy.h>
+ #include <sdbus-c++/Types.h>
+ #include <set>
++#include <utility>
+ #include <vector>
+
+ namespace {
+@@ -962,9 +965,42 @@ void NetworkManagerService::setWirelessEnabled(bool enabled, WirelessEnabledComp
+   if (enabled != m_state.wirelessEnabled) {
+     m_pendingLocalWirelessEnabled = enabled;
+   }
++  const std::weak_ptr<int> lifetimeToken = m_lifetimeToken;
++  if (process::commandExists("nmcli")) {
++    process::RunCallbacks callbacks;
++    callbacks.onExit = [this, lifetimeToken, enabled, onComplete](process::RunResult result) {
++      DeferredCall::callLater([this, lifetimeToken, enabled, onComplete, result = std::move(result)]() mutable {
++        if (lifetimeToken.expired()) {
++          return;
++        }
++        if (!result) {
++          if (m_pendingLocalWirelessEnabled == enabled) {
++            m_pendingLocalWirelessEnabled.reset();
++          }
++          kLog.warn("nmcli radio wifi {} failed with exit code {}: {}", enabled ? "on" : "off", result.exitCode, result.err);
++          if (onComplete) {
++            onComplete(false);
++          }
++          return;
++        }
++        m_emitOnNextRefresh = true;
++        refresh();
++        if (onComplete) {
++          onComplete(true);
++        }
++      });
++    };
++    if (process::runAsync(
++            { "nmcli", "radio", "wifi", enabled ? "on" : "off" },
++            std::move(callbacks),
++            process::RunOptions{ .timeout = std::chrono::milliseconds(5000) }
++        )) {
++      return;
++    }
++    kLog.warn("nmcli radio wifi could not be launched; falling back to NetworkManager D-Bus");
++  }
+   // Async: the write is polkit-gated; a sync call can block the main loop
+   // while authorization is pending.
+-  const std::weak_ptr<int> lifetimeToken = m_lifetimeToken;
+   try {
+     m_nm->setPropertyAsync("WirelessEnabled")
+         .onInterface(kNmInterface)
+*** End Patch

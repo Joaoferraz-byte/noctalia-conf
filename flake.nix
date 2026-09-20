@@ -21,6 +21,10 @@
       pluginDirectory = "${self}/plugins";
       controlCenterIcon = "${self}/assets/japanese-kanji.svg";
       communityTemplates = inputs."community-templates";
+      mkNoctaliaPackage = system:
+        noctalia.packages.${system}.default.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./patches/noctalia-wifi-nmcli.patch ];
+        });
       mkSettings = { pkgs, desktopProfile ? { } }:
         let
           batteryOnBar = (desktopProfile.monitorProfile or null) == "latitude";
@@ -62,6 +66,7 @@
           programs.noctalia = {
             enable = true;
             systemd.enable = lib.mkForce false;
+            package = mkNoctaliaPackage pkgs.stdenv.hostPlatform.system;
             checkConfig = true;
             settings = mkSettings { inherit pkgs desktopProfile; };
           };
@@ -77,11 +82,11 @@
         };
     in {
       packages = forEachSystem (system: {
-        default = noctalia.packages.${system}.default;
+        default = mkNoctaliaPackage system;
       });
 
       overlays.default = final: prev: {
-        noctalia = noctalia.packages.${final.stdenv.hostPlatform.system}.default;
+        noctalia = mkNoctaliaPackage final.stdenv.hostPlatform.system;
       };
 
       homeModules.default = mkHomeModule;
@@ -93,7 +98,7 @@
             inherit system;
             config.allowUnfree = true;
           };
-          noctaliaPackage = noctalia.packages.${system}.default;
+          noctaliaPackage = mkNoctaliaPackage system;
         in {
           noctalia-config = pkgs.runCommand "livara-noctalia-config-check" {
             nativeBuildInputs = [ noctaliaPackage ];
