@@ -36,7 +36,7 @@ _thumb() {
     [[ -z "$dur" || "$dur" == "N/A" ]] && dur=1
     local mid
     mid=$(echo "$dur / 2" | bc -l 2>/dev/null) || mid="0.5"
-    ffmpeg -y -ss "$mid" -i "$src" -frames:v 1 "$THUMB_OUT" 2>/dev/null
+    ffmpeg -y -ss "$mid" -i "$src" -frames:v 1 "$THUMB_OUT"
 }
 case "$ACTION" in
   thumb)
@@ -57,13 +57,14 @@ case "$ACTION" in
     if [ "$RECODE" = "--recode" ]; then
         ffmpeg -y -i "$INPUT" \
             -c:v copy -c:a aac -b:a 128k -movflags +faststart \
-            "$OUTPUT" 2>/dev/null \
+            "$OUTPUT" \
         || { echo "ERROR: convert-mp4: ffmpeg recode failed" >&2; exit 4; }
         rm -f "$INPUT"
     else
         mv "$INPUT" "$OUTPUT" \
         || { echo "ERROR: convert-mp4: mv failed" >&2; exit 4; }
     fi
+    [ -s "$OUTPUT" ] || { echo "ERROR: convert-mp4: output file is empty" >&2; exit 4; }
     _thumb "$OUTPUT"
     ;;
   convert-gif)
@@ -81,13 +82,14 @@ case "$ACTION" in
     fi
     ffmpeg -y $DURATION -i "$INPUT" \
         -vf 'fps=15,scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=bilinear,palettegen=stats_mode=diff' \
-        "$PALETTE" 2>/dev/null \
+        "$PALETTE" \
     || { echo "ERROR: convert-gif: palettegen pass failed" >&2; exit 4; }
     ffmpeg -y $DURATION -i "$INPUT" -i "$PALETTE" \
         -lavfi 'fps=15,scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=bilinear[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5' \
-        "$OUTPUT" 2>/dev/null \
+        "$OUTPUT" \
     || { echo "ERROR: convert-gif: paletteuse pass failed" >&2; exit 4; }
     rm -f "$PALETTE" "$INPUT"
+    [ -s "$OUTPUT" ] || { echo "ERROR: convert-gif: output file is empty" >&2; exit 4; }
     _thumb "$OUTPUT"
     ;;
   convert-mov)
@@ -98,9 +100,10 @@ case "$ACTION" in
     [ -f "$INPUT"  ] || { echo "ERROR: convert-mov: file not found: $INPUT"   >&2; exit 2; }
     mkdir -p "$(dirname -- "$OUTPUT")"
     _require ffmpeg
-    ffmpeg -y -i "$INPUT" -c copy -movflags +faststart "$OUTPUT" 2>/dev/null \
+    ffmpeg -y -i "$INPUT" -c copy -movflags +faststart "$OUTPUT" \
         || { echo "ERROR: convert-mov: ffmpeg failed" >&2; exit 4; }
     rm -f "$INPUT"
+    [ -s "$OUTPUT" ] || { echo "ERROR: convert-mov: output file is empty" >&2; exit 4; }
     _thumb "$OUTPUT"
     ;;
   stop)

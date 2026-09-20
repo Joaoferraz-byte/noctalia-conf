@@ -736,7 +736,6 @@ local function startRecord(geom, format, bin)
   end
   recordStartedAt = os.time()
   setRecordState("recording")
-  noctalia.notify(noctalia.tr("plugin_name"), noctalia.tr("messages.recording_started"))
 end
 
 local function waitForFileStable(path, callback, attempts, previousSize)
@@ -798,6 +797,7 @@ local function finalizeRecord(format, copyToClipboard)
   end
   noctalia.runAsync(cmd, function(res)
     if res.exitCode ~= 0 then
+      log(`record finalization failed: {tostring(res.err or res.stderr or "unknown error")}`)
       setRecordState("idle")
       noctalia.notifyError(noctalia.tr("messages.recording_failed"))
       return

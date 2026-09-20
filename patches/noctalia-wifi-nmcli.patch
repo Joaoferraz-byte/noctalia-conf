@@ -1,10 +1,10 @@
 diff --git a/src/dbus/network/network_manager_service.cpp b/src/dbus/network/network_manager_service.cpp
-index 3575d6d..07ed5b2 100644
+index d3ae6a1..dfbc29c 100644
 --- a/src/dbus/network/network_manager_service.cpp
 +++ b/src/dbus/network/network_manager_service.cpp
 @@ -1,6 +1,8 @@
  #include "dbus/network/network_manager_service.h"
-
+ 
  #include "core/log.h"
 +#include "core/deferred_call.h"
 +#include "core/process/process.h"
@@ -17,14 +17,15 @@ index 3575d6d..07ed5b2 100644
  #include <set>
 +#include <utility>
  #include <vector>
-
+ 
  namespace {
-@@ -962,9 +965,42 @@ void NetworkManagerService::setWirelessEnabled(bool enabled, WirelessEnabledComp
+@@ -823,9 +826,43 @@ void NetworkManagerService::setWirelessEnabled(bool enabled, WirelessEnabledComp
    if (enabled != m_state.wirelessEnabled) {
      m_pendingLocalWirelessEnabled = enabled;
    }
 +  const std::weak_ptr<int> lifetimeToken = m_lifetimeToken;
-+  if (process::commandExists("nmcli")) {
++  const std::string nmcli = process::commandExists("nmcli") ? "nmcli" : "/run/current-system/sw/bin/nmcli";
++  if (process::commandExists("nmcli") || nmcli == "/run/current-system/sw/bin/nmcli") {
 +    process::RunCallbacks callbacks;
 +    callbacks.onExit = [this, lifetimeToken, enabled, onComplete](process::RunResult result) {
 +      DeferredCall::callLater([this, lifetimeToken, enabled, onComplete, result = std::move(result)]() mutable {
@@ -49,7 +50,7 @@ index 3575d6d..07ed5b2 100644
 +      });
 +    };
 +    if (process::runAsync(
-+            { "nmcli", "radio", "wifi", enabled ? "on" : "off" },
++            { nmcli, "radio", "wifi", enabled ? "on" : "off" },
 +            std::move(callbacks),
 +            process::RunOptions{ .timeout = std::chrono::milliseconds(5000) }
 +        )) {
@@ -63,4 +64,16 @@ index 3575d6d..07ed5b2 100644
    try {
      m_nm->setPropertyAsync("WirelessEnabled")
          .onInterface(kNmInterface)
-*** End Patch
+diff --git a/src/dbus/network/network_manager_service.h b/src/dbus/network/network_manager_service.h
+index 162e2b5..ce6b40d 100644
+--- a/src/dbus/network/network_manager_service.h
++++ b/src/dbus/network/network_manager_service.h
+@@ -67,7 +67,7 @@ public:
+ 
+   // Whether any saved connection matches the SSID (uses cached snapshot refreshed on every refresh()).
+   [[nodiscard]] bool hasSavedConnection(const std::string& ssid) const override;
+-  [[nodiscard]] bool supportsSecretAgent() const noexcept override { return true; }
++  [[nodiscard]] bool supportsSecretAgent() const noexcept override { return false; }
+ 
+ private:
+   void refreshAccessPoints(std::function<void()> onComplete);

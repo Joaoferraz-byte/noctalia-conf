@@ -6,7 +6,6 @@
 enabled = [
   "dotnetrob/cat",
   "noctalia/timer",
-  "noctalia/screen_recorder",
   "alexander/screen-toolkit",
   "nomadcxx/gamer-mode",
   "radimous/prismlauncher-instances",
@@ -25,20 +24,10 @@ selected-ocr-lang = "eng"
 record-audio-out = false
 record-audio-in = false
 hide-cursor = true
+hide-when-unused = true
 record-codec = "h264"
 record-fps = 60
 panel-mode = "standard"
-
-[plugin_settings."noctalia/screen_recorder"]
-video_source = "focused"
-directory = "~/Videos/Recordings"
-filename_pattern = "recording_%Y%m%d_%H%M%S"
-frame_rate = 60
-video_codec = "h264"
-video_qp = 25
-resolution = "original"
-audio_source = "none"
-show_cursor = true
 
 [plugin_settings."nomadcxx/gamer-mode"]
 click_action = "open_panel"
@@ -332,7 +321,7 @@ widget_spacing = 10
 start = ["control-center", "workspaces", "sysmon"]
 center = ["cat", "clock"]
 # Battery is inserted by the host-specific Home Manager adapter on latitude.
-end = ["media", "recorder", "network", "bar", "notifications", "session"]
+end = ["media", "screen_toolkit", "network", "bar", "notifications", "session"]
 
 [widget.bar]
 type = "noctalia/timer:bar"
@@ -340,9 +329,6 @@ show_idle_on_horizontal = false
 
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
-
-[widget.recorder]
-type = "noctalia/screen_recorder:recorder"
 
 [widget.network]
 show_label = false

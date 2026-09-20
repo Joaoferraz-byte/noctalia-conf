@@ -27,21 +27,14 @@ local function render()
   end
   barWidget.setVisible(true)
 
-  local container = barWidget.isVertical() and ui.column or ui.row
-  local children = {}
-  if recording then
-    table.insert(children, ui.box({
-      key = "rec-dot",
-      width = 7,
-      height = 7,
-      radius = 4,
-      fill = (phase % 2 == 0) and "error" or "error/0.35",
-    }))
-    table.insert(children, ui.label({ text = `REC {elapsed()}`, fontSize = 11, fontWeight = "bold", color = "error" }))
-  end
-  table.insert(children, ui.glyph({ name = "crosshair", size = 14 }))
-  barWidget.render(container({ gap = 6, align = "center" }, children))
-  barWidget.setTooltip(recording and noctalia.tr("widget.recording") or noctalia.tr("widget.tooltip"))
+  barWidget.render(ui.box({
+    key = "rec-dot",
+    width = 7,
+    height = 7,
+    radius = 4,
+    fill = (phase % 2 == 0) and "error" or "error/0.35",
+  }))
+  barWidget.setTooltip(noctalia.tr("widget.recording"))
 end
 
 -- Pulse the dot: the bar has no frame ticks, so re-render on a half-second cadence.
